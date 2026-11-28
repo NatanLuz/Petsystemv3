@@ -4,7 +4,6 @@ A web application for a pet shop and veterinary clinic, built as a real freelanc
 
 [Português (Brasil)](README.pt-BR.md)
 
-
 ## Table of contents about the project
 
 - [Overview](#overview)
