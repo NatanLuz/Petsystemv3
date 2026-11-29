@@ -23,7 +23,6 @@ A web application for a pet shop and veterinary clinic, built as a real freelanc
 ## Overview geral about the project
 
 PetSystem V3 is the successor to PetSystem V2. It was rebuilt as a Laravel REST API and a separate React application, with session-based authentication, authorization enforced on the backend, and a SQLite demo environment.
-
 This repository documents the implemented scope together with its validation evidence. Final acceptance is still in progress.
 
 ## Technology stack
