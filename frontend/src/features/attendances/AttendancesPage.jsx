@@ -10,6 +10,7 @@ import { listClients } from '../clients/clientService';
 import { listPets } from '../pets/petService';
 import { listServices } from '../services/serviceService';
 import { EmptyState, ErrorState, LoadingSkeleton, Toast } from '../../components/feedback/Feedback';
+import api from '../../services/api';
 import { createAttendance, listAttendances, updateAttendance } from './attendanceService';
 import { attendancePayload } from './attendancePayload.js';
 
@@ -155,6 +156,21 @@ export default function AttendancesPage() {
     }
   }
 
+  async function claimAttendance(item) {
+    setSaving(true);
+    try {
+      await api.post(`/attendances/${item.id}/claim`);
+      await refresh();
+      setFeedbackTone('success');
+      setFeedback('Você assumiu o atendimento.');
+    } catch (error) {
+      setFeedbackTone('error');
+      setFeedback(error.response?.data?.message || 'Não foi possível assumir o atendimento.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
   const errorFor = (field) => fieldErrors[field]?.[0];
   const hasAppointment = !!form.appointment_id && !editing;
 
@@ -178,15 +194,15 @@ export default function AttendancesPage() {
             <label className="client-field"><span>Serviços realizados *</span><select multiple required value={form.service_ids} onChange={(event) => setForm((current) => ({ ...current, service_ids: [...event.target.selectedOptions].map((option) => option.value) }))}>{services.filter((item) => item.active).map((item) => <option key={item.id} value={item.id}>{item.name}{canViewFinance ? ` · ${formatCurrency(item.price)}` : ''}</option>)}</select>{errorFor('service_ids') && <span className="client-field-error" role="alert">{errorFor('service_ids')}</span>}</label>
           </>}
         </div>}
-        {(isVet || isAdmin) && <div className="client-form-grid">
+        {editing?.status !== 'completed' && (isVet || isAdmin) && <div className="client-form-grid">
           <label className="client-field"><span>Observações do atendimento</span><textarea rows={3} value={form.notes} onChange={(event) => setForm((current) => ({ ...current, notes: event.target.value }))} /></label>
           <label className="client-field"><span>Evolução clínica</span><textarea rows={4} value={form.evolution} onChange={(event) => setForm((current) => ({ ...current, evolution: event.target.value }))} aria-invalid={!!errorFor('evolution')} />{errorFor('evolution') && <span className="client-field-error" role="alert">{errorFor('evolution')}</span>}</label>
         </div>}
-        {canViewFinance && (isReception || isAdmin) && <div className="client-form-grid">
+        {canViewFinance && (isAdmin || (isReception && editing?.status === 'completed')) && <div className="client-form-grid">
           <label className="client-field"><span>Valor cobrado (R$)</span><input type="number" min="0" step="0.01" value={form.amount_charged} onChange={(event) => setForm((current) => ({ ...current, amount_charged: event.target.value }))} aria-invalid={!!errorFor('amount_charged')} />{errorFor('amount_charged') && <span className="client-field-error" role="alert">{errorFor('amount_charged')}</span>}</label>
           <label className="client-field"><span>Forma de pagamento</span><select value={form.payment_method} onChange={(event) => setForm((current) => ({ ...current, payment_method: event.target.value }))}><option value="">Não informado</option>{paymentMethods.map((method) => <option key={method}>{method}</option>)}</select></label>
         </div>}
-        {editing && (isVet || isAdmin) && <label className="client-field"><span>Status</span><select value={form.status} onChange={(event) => setForm((current) => ({ ...current, status: event.target.value }))}><option value="in_progress">Em atendimento</option><option value="completed">Concluído</option></select>{errorFor('status') && <span className="client-field-error" role="alert">{errorFor('status')}</span>}</label>}
+        {editing && editing.status !== 'completed' && (isVet || isAdmin) && <label className="client-field"><span id="attendance-status-label">Status</span><select aria-labelledby="attendance-status-label" value={form.status} onChange={(event) => setForm((current) => ({ ...current, status: event.target.value }))}><option value="in_progress">Em atendimento</option><option value="completed">Concluído</option></select>{errorFor('status') && <span className="client-field-error" role="alert">{errorFor('status')}</span>}</label>}
         {(errorFor('appointment_id') || errorFor('service_ids.*')) && <p role="alert" className="clients-feedback clients-feedback-error">{errorFor('appointment_id') || errorFor('service_ids.*')}</p>}
         {feedback && <p role="alert" className="clients-feedback clients-feedback-error">{feedback}</p>}
         <div className="client-form-actions"><button type="submit" className="btn btn-primary" disabled={saving}>{saving ? 'Salvando...' : 'Salvar atendimento'}</button><button type="button" className="btn btn-secondary" onClick={() => setFormOpen(false)} disabled={saving}>Cancelar</button></div>
@@ -196,8 +212,9 @@ export default function AttendancesPage() {
         {!loading && error && <ErrorState message={error} onRetry={refresh} />}
         {!loading && !error && attendances.length === 0 && <EmptyState message="Nenhum atendimento registrado." actionLabel={canCreate ? 'Novo atendimento' : undefined} onAction={canCreate ? startNew : undefined} />}
         {!loading && !error && attendances.length > 0 && visibleAttendances.length === 0 && <EmptyState message="Nenhum atendimento encontrado." />}
-        {!loading && !error && visibleAttendances.length > 0 && <div className="clients-table-wrapper" role="region" aria-label="Tabela de atendimentos" tabIndex={0}><table className="clients-table"><thead><tr><th>Início</th><th>Cliente</th><th>Pet</th><th>Serviços</th><th>Status</th>{canViewFinance && <th>Valor cobrado</th>}<th>Ação</th></tr></thead>
-          <tbody>{attendancePage.items.map((item) => <tr key={item.id}><td>{formatDate(item.started_at)}</td><td>{item.client?.name}</td><td>{item.pet?.name}</td><td>{item.services?.map((service) => service.name).join(', ')}</td><td>{item.status === 'completed' ? 'Concluído' : 'Em atendimento'}</td>{canViewFinance && <td>{formatCurrency(item.amount_charged)}</td>}<td>{canUpdate && (item.status !== 'completed' || isAdmin || isReception) && <button type="button" className="clients-action-button clients-action-edit" onClick={() => editAttendance(item)}>Atualizar</button>}</td></tr>)}</tbody>
+        {!loading && !error && visibleAttendances.length > 0 && <div className="clients-table-wrapper" role="region" aria-label="Tabela de atendimentos" tabIndex={0}><table className="clients-table"><thead><tr><th>Início</th><th>Cliente</th><th>Pet</th><th>Serviços</th><th>Veterinário</th><th>Status</th>{canViewFinance && <th>Valor cobrado</th>}<th>Ação</th></tr></thead>
+          <tbody>{attendancePage.items.map((item) => <tr key={item.id}><td>{formatDate(item.started_at)}</td><td>{item.client?.name}</td><td>{item.pet?.name}</td><td>{item.services?.map((service) => service.name).join(', ')}</td><td>{item.responsible_veterinarian?.name || 'Aguardando'}</td><td>{item.status === 'completed' ? 'Concluído' : 'Em atendimento'}</td>{canViewFinance && <td>{formatCurrency(item.amount_charged)}</td>}<td>{isVet && item.status === 'in_progress' && !item.responsible_veterinarian_id && (!item.appointment?.veterinarian_id || item.appointment.veterinarian_id === user.id) && <button type="button" className="clients-action-button" disabled={saving} onClick={() => claimAttendance(item)}>Assumir atendimento</button>}
+              {canUpdate && (isAdmin || (isReception && item.status === 'completed') || (isVet && item.status === 'in_progress' && item.responsible_veterinarian_id === user.id)) && <button type="button" className="clients-action-button clients-action-edit" onClick={() => editAttendance(item)}>Atualizar</button>}</td></tr>)}</tbody>
         </table></div>}
         {!loading && !error && visibleAttendances.length > DEFAULT_PAGE_SIZE && <nav className="clients-pagination" aria-label="Paginação de atendimentos"><span>Mostrando {attendancePage.firstItem}–{attendancePage.lastItem} de {attendancePage.total}</span><button type="button" className="btn btn-secondary" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={attendancePage.page === 1}>Anterior</button><span>Página {attendancePage.page} de {attendancePage.pageCount}</span><button type="button" className="btn btn-secondary" onClick={() => setPage((current) => Math.min(attendancePage.pageCount, current + 1))} disabled={attendancePage.page === attendancePage.pageCount}>Próxima</button></nav>}
       </section>

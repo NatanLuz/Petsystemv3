@@ -27,7 +27,16 @@ Route::get('/health/live', [HealthCheckController::class, 'live']);
 Route::get('/health/ready', [HealthCheckController::class, 'ready']);
 
 Route::middleware(['auth:sanctum', EnsureUserIsActive::class, RedactRoleSensitiveFields::class])->group(function () {
+    Route::middleware('can:users.manage')->group(function () {
+        Route::get('/users', [\App\Http\Controllers\Api\TeamController::class, 'index']);
+        Route::post('/users', [\App\Http\Controllers\Api\TeamController::class, 'store']);
+        Route::patch('/users/{user}', [\App\Http\Controllers\Api\TeamController::class, 'update']);
+    });
+    Route::get('/dashboard/overview', [DashboardController::class, 'overview']);
     Route::get('/dashboard/metrics', [DashboardController::class, 'metrics'])->middleware('can:dashboard.finance.view');
+    Route::post('/attendances/{attendance}/claim', [AttendanceController::class, 'claim']);
+    Route::get('/veterinarians', fn () => \App\Models\User::where('active', true)
+        ->where('role', \App\Models\User::ROLE_VETERINARIAN)->orderBy('name')->get(['id', 'name']));
     foreach ([
         'clients' => ClientController::class,
         'pets' => PetController::class,

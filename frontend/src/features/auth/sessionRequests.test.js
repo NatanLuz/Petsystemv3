@@ -5,7 +5,7 @@ import { isSessionScopedApiRequest } from './sessionRequests.js';
 test('session expiration handling covers every authenticated API resource', () => {
   for (const path of [
     '/clients', '/pets/3', '/services', '/appointments?date=2026-11-04',
-    '/attendances', '/attendances/7', '/dashboard/metrics',
+    '/attendances', '/attendances/7', '/dashboard/metrics', '/dashboard/overview', '/users/4', '/veterinarians',
   ]) {
     assert.equal(isSessionScopedApiRequest(path), true, path);
   }

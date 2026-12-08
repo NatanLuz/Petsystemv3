@@ -22,6 +22,7 @@ class StoreAppointmentRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'veterinarian_id' => ['sometimes', 'nullable', 'integer', 'exists:users,id'],
             'pet_id' => ['required', 'integer', 'exists:pets,id'],
             'service_id' => [
                 'required',

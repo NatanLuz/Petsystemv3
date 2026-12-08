@@ -22,6 +22,7 @@ class UpdateAppointmentRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'veterinarian_id' => ['sometimes', 'nullable', 'integer', 'exists:users,id'],
             'pet_id' => ['sometimes', 'required', 'integer', 'exists:pets,id'],
             'service_id' => ['sometimes', 'required', 'integer', 'exists:services,id'],
             'scheduled_at' => ['sometimes', 'required', 'date'],
@@ -42,7 +43,7 @@ class UpdateAppointmentRequest extends FormRequest
             /** @var Appointment $appointment */
             $appointment = $this->route('appointment');
             $nextStatus = (string) $this->input('status', $appointment->status);
-            if (! $this->isAllowedTransition($appointment->status, $nextStatus)) {
+            if (! self::isAllowedTransition($appointment->status, $nextStatus)) {
                 $validator->errors()->add('status', 'A transição de status solicitada não é permitida.');
                 return;
             }
@@ -87,12 +88,12 @@ class UpdateAppointmentRequest extends FormRequest
         }];
     }
 
-    private function isAllowedTransition(string $current, string $next): bool
+    public static function isAllowedTransition(string $current, string $next): bool
     {
         if ($current === $next) return true;
         if (in_array($current, [Appointment::STATUS_COMPLETED, Appointment::STATUS_CANCELLED, Appointment::STATUS_NO_SHOW], true)) return false;
         if (in_array($next, [Appointment::STATUS_IN_PROGRESS, Appointment::STATUS_COMPLETED], true)) return false;
-        if ($next === Appointment::STATUS_CANCELLED) return true;
+        if ($next === Appointment::STATUS_CANCELLED) return $current !== Appointment::STATUS_IN_PROGRESS;
 
         return match ($current) {
             Appointment::STATUS_SCHEDULED => $next === Appointment::STATUS_CONFIRMED,

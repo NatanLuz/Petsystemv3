@@ -26,6 +26,7 @@ class AppServiceProvider extends ServiceProvider
         $admin = [User::ROLE_ADMIN];
 
         $capabilities = [
+            'users.manage' => $admin,
             'clients.view' => $all,
             'clients.create' => $all,
             'clients.update' => $all,

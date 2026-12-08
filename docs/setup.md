@@ -4,13 +4,9 @@ Nos exemplos, substitua C:\caminho\Petsystemv3 pelo caminho da sua cópia do pro
 
 ## Requisitos e dependências
 
-Use CMD no Windows. Verifique `git --version`, `C:\xampp\php\php.exe --version`, `composer --version`, `node.exe --version` e `npm.cmd --version`. PHP mínimo: 8.2, com `pdo_sqlite`, `mbstring`, OpenSSL e demais extensões verificadas pelo Composer. Não é necessário iniciar MySQL/MariaDB.
+Use CMD no Windows. Verifique `git --version`, `php --version`, `composer --version`, `node.exe --version` e `npm.cmd --version`. PHP mínimo: 8.2, com `pdo_sqlite`, `mbstring`, OpenSSL e demais extensões verificadas pelo Composer. Não é necessário iniciar MySQL/MariaDB.
 
-Nesta estação, o PATH encontra arquivos em System32 que falham com acesso negado. Se acontecer, execute em cada CMD:
-
-```bat
-set "PATH=C:\Program Files\nodejs;%PATH%"
-```
+Use PHP, Composer e Node.js 20 ou posterior disponíveis no PATH do terminal.
 
 Instale as versões dos lockfiles, sem atualizar dependências:
 
@@ -38,22 +34,28 @@ Ajuste `DB_DATABASE` para o caminho absoluto desta cópia, usando barras normais
 Gere uma chave **somente se APP_KEY estiver vazio**:
 
 ```bat
-C:\xampp\php\php.exe artisan --env=demo key:generate
+php artisan --env=demo key:generate
 ```
 
 Não substitua chaves existentes. Não altere o `.env` original. Não execute `config:show` sem selecionar uma chave: a saída completa pode revelar segredos. Antes de acessar o banco, confirme somente estas opções:
 
 ```bat
-C:\xampp\php\php.exe artisan --env=demo config:show app.env
-C:\xampp\php\php.exe artisan --env=demo config:show database.default
-C:\xampp\php\php.exe artisan --env=demo config:show database.connections.sqlite.database
+php artisan --env=demo config:show app.env
+php artisan --env=demo config:show database.default
+php artisan --env=demo config:show database.connections.sqlite.database
 ```
 
 Devem indicar `demo`, `sqlite` e o arquivo esperado. Havendo cache de configuração ou variáveis externas divergentes, pare a inicialização e confira a origem. `--env=demo` seleciona o arquivo, mas não elimina variáveis já definidas no processo nem substitui configuração em cache. Limpe cache apenas após confirmar que pertence a esta demonstração e reinicie seu servidor.
 
-Para banco existente: faça [backup](backup.md) antes de qualquer migration pendente; não execute `migrate:fresh`, `refresh`, rollback ou seeder sobre dados do cliente. `migrate:status --env=demo` apenas consulta o estado. O script `iniciar.bat` aplica migrations pendentes no SQLite confirmado; não recria o banco existente e só executa `DemoDataSeeder` quando criou um banco novo.
+Para banco existente: faça backup antes de qualquer migration pendente; não execute `migrate:fresh`, `refresh`, rollback ou seeder sobre dados do cliente. `migrate:status --env=demo` apenas consulta o estado.
 
-Para banco novo, `scripts\iniciar.bat` cria o arquivo SQLite e aplica migrations e dados fictícios. Como alternativa, crie o arquivo vazio somente se ausente, aplique `artisan --env=demo migrate` e execute `artisan --env=demo db:seed --class=DemoDataSeeder` somente nessa instalação descartável nova. Esses comandos pressupõem conexão e caminho já confirmados. O seeder não cria contas ou senhas padrão.
+Para uma demonstração nova, depois de confirmar o caminho acima, execute em `backend`. O primeiro comando usa criação exclusiva do arquivo. Se ele já existir, interrompa a preparação e siga o procedimento para banco existente.
+
+```bat
+php -r "exit(fopen('database/petsystem_demo.sqlite', 'x') === false ? 1 : 0);" && php artisan --env=demo migrate && php artisan --env=demo db:seed --class=DemoDataSeeder
+```
+
+O seeder cria dados fictícios. Crie as contas de demonstração pelo comando interativo abaixo.
 
 ## Dois terminais CMD
 
@@ -61,28 +63,27 @@ Depois da preparação do banco, terminal 1:
 
 ```bat
 cd /d C:\caminho\Petsystemv3\backend
-C:\xampp\php\php.exe artisan --env=demo serve --host=127.0.0.1 --port=8000
+php artisan --env=demo serve --host=127.0.0.1 --port=8000
 ```
 
 Terminal 2:
 
 ```bat
 cd /d C:\caminho\Petsystemv3\frontend
-set "PATH=C:\Program Files\nodejs;%PATH%"
 npm.cmd run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
 Abra `http://127.0.0.1:5173`. A API padrão é `http://127.0.0.1:8000/api`. O `frontend/.env` é opcional; o modelo `frontend/.env.example` mostra `VITE_API_URL`. Não misture `localhost` com `127.0.0.1` na mesma sessão. Sanctum/CORS precisam incluir a origem usada. Mantenha os servidores restritos ao computador local.
 
-Reutilize servidores existentes se forem desta cópia e deste ambiente. Não encerre listeners sem identificar a finalidade. Para os servidores iniciados nos terminais acima, use Ctrl+C no respectivo terminal. `scripts\parar.bat` tenta identificar processos desta cópia e ignora os não reconhecidos.
+Reutilize servidores existentes se forem desta cópia e deste ambiente. Não encerre listeners sem identificar a finalidade. Para os servidores iniciados nos terminais acima, use Ctrl+C no respectivo terminal.
 
 ## Contas e inspeção sem segredos
 
-No CMD da raiz, execute `scripts\criar-usuario.bat` uma vez para cada perfil necessário: `admin`, `receptionist`, `veterinarian`. O comando real é `php artisan --env=demo petsystem:create-user`, executado dentro de backend. Ele exige SQLite demo, e-mail único, senha com pelo menos oito caracteres e confirmação. A senha deve ser digitada pelo proprietário diretamente no terminal. Não há gestão de funcionários pela interface.
+Na pasta `backend`, execute `php artisan --env=demo petsystem:create-user` uma vez para cada perfil necessário (admin, receptionist ou veterinarian). Ele exige SQLite demo, e-mail único, senha com pelo menos oito caracteres e confirmação. A senha deve ser digitada pelo proprietário diretamente no terminal. Após criar uma conta de administrador, use a tela Equipe para cadastrar usuários, alterar perfis e desativar acessos.
 
 Na raiz, `php scripts\inspecionar-demo.php --env=demo` confere o ambiente, caminho esperado, disponibilidade, integridade e apenas contagens de contas ativas por perfil. Não mostra nomes, e-mails, senhas ou chaves. Usa `PRAGMA query_only` e recusa conexão divergente. Precisa de banco já existente e migrado.
 
-A matriz real de permissões está no [README](../README.md). A recepção pode registrar pagamentos, mas não editar evolução nem concluir atendimento. Veterinários podem concluir com evolução, sem visualizar finanças. Alergias e alertas operacionais da ficha do pet são compartilhados.
+A matriz real de permissões está no [README](../README.md). A recepção registra o pagamento após a conclusão do atendimento. Veterinários podem concluir com evolução, sem visualizar finanças. Alergias e alertas operacionais da ficha do pet são compartilhados.
 
 ## Diagnosticar readiness 503
 
@@ -90,13 +91,12 @@ Consulte `http://127.0.0.1:8000/api/health/live` e `/api/health/ready`. Readines
 
 ## Testes seguros
 
-Na raiz:
+Na raiz do projeto, com as dependências instaladas:
 
-```bat
-set "PATH=C:\Program Files\nodejs;%PATH%"
-scripts\verificar.bat
+```sh
+node scripts/verificar.mjs
 ```
 
-O script recusa `backend\bootstrap\cache\config.php` ou `.env.testing`, força `APP_ENV=testing`, `DB_CONNECTION=sqlite`, `DB_DATABASE=:memory:`, URL vazia, sessão/cache em array e caminho de cache temporário antes do PHPUnit. Executa testes frontend e `npm.cmd run verify` (testes e build). O banco demo não é usado nos testes. `composer test` limpa cache; prefira o script seguro. A repetição dos testes frontend no script é comportamento atual, sem alteração funcional.
+O verificador executa o PHPUnit com uma chave efêmera, SQLite em memória e um caminho temporário de cache de configuração. Se encontrar configuração local em cache ou `backend/.env.testing`, interrompe a etapa de backend. Em seguida, executa uma vez `npm run verify` em `frontend`. Qualquer etapa com falha resulta em código de saída diferente de zero.
 
-O build é gerado em `frontend/dist`, ignorado pelo Git. Build aprovado não valida hospedagem ou autenticação em produção. Para o aceite dos fluxos completos, execute e registre o [checklist manual em cópia descartável](checklist-manual.md), mesmo quando houver verificações automatizadas isoladas no navegador. Consulte também [backup e restauração](backup.md).
+O build é gerado em `frontend/dist`. Registre o aceite dos fluxos de cada perfil em uma cópia descartável. O [relatório de homologação](homologacao.md) descreve as verificações anteriores.

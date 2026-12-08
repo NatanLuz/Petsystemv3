@@ -8,7 +8,7 @@ $expected = realpath(__DIR__.'/../backend/database/petsystem_demo.sqlite');
 $configured = realpath((string) config('database.connections.sqlite.database'));
 if (config('app.env') !== 'demo' || config('database.default') !== 'sqlite'
     || config('database.connections.sqlite.url') || ! $expected
-    || ! $configured || strcasecmp($expected, $configured) !== 0) {
+    || ! $configured || $expected !== $configured) {
     fwrite(STDERR, "Ambiente ou banco divergente; inspeção cancelada.\n");
     exit(1);
 }

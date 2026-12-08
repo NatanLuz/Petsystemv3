@@ -112,7 +112,7 @@ class AttendanceApiTest extends TestCase
             ->assertJsonMissingPath('attendances.0.services.0.pivot.price');
     }
 
-    public function test_receptionist_starts_attendance_from_confirmed_appointment_and_records_payment(): void
+    public function test_receptionist_starts_confirmed_appointment_without_early_payment(): void
     {
         [$client, $pet, $service] = $this->records();
         $appointment = $this->appointment($pet, $service);
@@ -123,13 +123,15 @@ class AttendanceApiTest extends TestCase
             'payment_method' => 'Pix',
         ]);
 
-        $response->assertCreated()
+        $response->assertUnprocessable()->assertJsonValidationErrors(['payment_method']);
+        $this->assertDatabaseCount('attendances', 0);
+        $this->postJson('/api/attendances', ['appointment_id' => $appointment->id])->assertCreated()
             ->assertJsonPath('appointment_id', $appointment->id)
             ->assertJsonPath('client.id', $client->id)
             ->assertJsonPath('pet.id', $pet->id)
             ->assertJsonPath('services.0.id', $service->id)
-            ->assertJsonPath('amount_charged', '140.00')
-            ->assertJsonPath('payment_method', 'Pix');
+            ->assertJsonPath('amount_charged', '125.00')
+            ->assertJsonPath('payment_method', null);
 
         $this->assertDatabaseHas('appointments', ['id' => $appointment->id, 'status' => Appointment::STATUS_IN_PROGRESS]);
         $this->postJson('/api/attendances', ['appointment_id' => $appointment->id])
@@ -211,7 +213,7 @@ class AttendanceApiTest extends TestCase
         $this->patchJson('/api/attendances/'.$attendance['id'], [
             'amount_charged' => '125.00',
             'payment_method' => 'Cartão de débito',
-        ])->assertOk()->assertJsonPath('amount_charged', '125.00');
+        ])->assertUnprocessable()->assertJsonValidationErrors('payment_method');
 
         $this->patchJson('/api/attendances/'.$attendance['id'], ['evolution' => 'Exame'])
             ->assertForbidden();
@@ -295,6 +297,54 @@ class AttendanceApiTest extends TestCase
         $this->assertDatabaseHas('attendances', [
             'id' => $created['id'], 'evolution' => 'Exame inicial realizado.',
         ]);
+    }
+
+    public function test_clinic_workflow_preserves_booking_values_identity_and_audit(): void
+    {
+        $reception = auth()->user();
+        [, $pet, $service] = $this->records();
+        $vet = User::factory()->active()->veterinarian()->create();
+        $appointment = $this->appointment($pet, $service);
+        $appointment->update(['veterinarian_id' => $vet->id]);
+        $service->update(['price' => 300, 'duration_minutes' => 90, 'active' => false]);
+        $id = $this->postJson('/api/attendances', ['appointment_id' => $appointment->id])
+            ->assertCreated()->assertJsonPath('amount_charged', '125.00')->json('id');
+        $url = '/api/attendances/'.$id;
+        $this->patchJson('/api/appointments/'.$appointment->id, ['status' => 'cancelled', 'cancellation_reason' => 'Teste'])
+            ->assertUnprocessable();
+        Auth::forgetGuards();
+        $this->actingAs(User::factory()->active()->veterinarian()->create(), 'web');
+        $this->postJson($url.'/claim')->assertConflict();
+        Auth::forgetGuards();
+        $this->actingAs($vet, 'web');
+        $this->postJson($url.'/claim')->assertOk()->assertJsonPath('responsible_veterinarian_id', $vet->id);
+        $this->postJson($url.'/claim')->assertOk();
+        $this->patchJson($url, ['status' => 'completed', 'evolution' => 'Alta', 'service_ids' => [$service->id]])
+            ->assertOk()->assertJsonMissingPath('amount_charged');
+        $this->assertDatabaseHas('attendance_services', ['attendance_id' => $id, 'price' => 125, 'duration_minutes' => 30]);
+        $this->assertDatabaseHas('appointments', ['id' => $appointment->id, 'status' => 'completed']);
+        Auth::forgetGuards();
+        $this->actingAs($reception, 'web');
+        $this->patchJson($url, ['payment_method' => 'Pix', 'amount_charged' => 120])
+            ->assertOk()->assertJsonPath('responsible_veterinarian_id', $vet->id)->assertJsonMissingPath('evolution');
+        $this->getJson('/api/dashboard/metrics')->assertOk()->assertJsonPath('revenue', '120.00');
+        $this->assertDatabaseHas('audit_events', ['subject_id' => $id, 'event' => 'attendance.claimed', 'actor_id' => $vet->id]);
+        $this->assertDatabaseHas('audit_events', ['subject_id' => $id, 'event' => 'attendance.billing_updated', 'actor_id' => $reception->id]);
+        $this->assertDatabaseCount('audit_events', 4);
+    }
+
+    public function test_veterinarian_schedule_rejects_conflicts_and_supports_paged_lookup(): void
+    {
+        [$client, $pet, $service] = $this->records();
+        $secondPet = Pet::create(['client_id' => $client->id, 'name' => 'Milo', 'species' => 'Gato']);
+        $vet = User::factory()->active()->veterinarian()->create();
+        $slot = ['service_id' => $service->id, 'veterinarian_id' => $vet->id, 'scheduled_at' => now()->addDays(3)->format('Y-m-d 10:00:00')];
+        $this->postJson('/api/appointments', $slot + ['pet_id' => $pet->id])->assertCreated();
+        $this->postJson('/api/appointments', $slot + ['pet_id' => $secondPet->id])->assertUnprocessable();
+        $this->getJson('/api/appointments?per_page=1&q=Agendado&veterinarian_id='.$vet->id)
+            ->assertOk()->assertJsonPath('total', 1)->assertJsonPath('data.0.veterinarian.name', $vet->name);
+        $this->getJson('/api/appointments?page=1&q=inexistente')->assertJsonPath('total', 0);
+        $this->getJson('/api/veterinarians')->assertOk()->assertJsonMissingPath('0.email');
     }
 
     /** @return array{Client, Pet, Service} */

@@ -30,7 +30,7 @@ class UpdateAttendanceRequest extends FormRequest
     {
         return [
             'service_ids' => ['sometimes', 'array', 'min:1'],
-            'service_ids.*' => ['integer', Rule::exists('services', 'id')->where('active', true)],
+            'service_ids.*' => ['integer', 'exists:services,id'],
             'amount_charged' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:99999999.99'],
             'payment_method' => ['sometimes', 'nullable', 'string', 'max:40'],
             'notes' => ['sometimes', 'nullable', 'string', 'max:10000'],

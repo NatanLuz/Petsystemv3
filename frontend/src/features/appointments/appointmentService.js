@@ -1,7 +1,7 @@
 import api from "../../services/api";
 
-export async function listAppointments() {
-  const response = await api.get("/appointments");
+export async function listAppointments(params = {}) {
+  const response = await api.get("/appointments", { params });
   return response.data;
 }
 

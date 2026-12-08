@@ -24,6 +24,7 @@ class Appointment extends Model
     ];
 
     protected $fillable = [
+        'veterinarian_id',
         'pet_id',
         'service_id',
         'scheduled_at',
@@ -42,6 +43,11 @@ class Appointment extends Model
             'price' => 'decimal:2',
             'duration_minutes' => 'integer',
         ];
+    }
+
+    public function veterinarian(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'veterinarian_id')->select(['id', 'name']);
     }
 
     public function pet(): BelongsTo

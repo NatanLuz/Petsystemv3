@@ -76,6 +76,43 @@ class CreateUserCommandTest extends TestCase
         $this->assertDatabaseCount('users', 0);
     }
 
+    public function test_it_refuses_a_different_sqlite_file_with_a_case_variant_name(): void
+    {
+        $directory = sys_get_temp_dir().'/petsystem-db-'.bin2hex(random_bytes(8));
+        mkdir($directory);
+        $expected = $directory.'/petsystem_demo.sqlite';
+        $other = $directory.'/PETSYSTEM_DEMO.sqlite';
+        $originalPath = $this->app->databasePath();
+        $originalEnv = $this->app->environment();
+        $originalDatabase = config('database.connections.sqlite.database');
+
+        try {
+            touch($expected);
+            if (is_file($other)) {
+                $this->markTestSkipped('O sistema de arquivos trata os dois nomes como o mesmo arquivo.');
+            }
+            touch($other);
+            $this->app->useDatabasePath($directory);
+            $this->app->instance('env', 'demo');
+            config(['app.env' => 'demo', 'database.connections.sqlite.database' => $other]);
+
+            $this->artisan('petsystem:create-user')
+                ->expectsOutputToContain('A conexão SQLite não aponta para o banco isolado de demonstração.')
+                ->assertExitCode(1);
+        } finally {
+            $this->app->useDatabasePath($originalPath);
+            $this->app->instance('env', $originalEnv);
+            config(['app.env' => $originalEnv, 'database.connections.sqlite.database' => $originalDatabase]);
+            if (is_file($other)) {
+                unlink($other);
+            }
+            if (is_file($expected)) {
+                unlink($expected);
+            }
+            rmdir($directory);
+        }
+    }
+
     public function test_it_refuses_to_run_when_the_default_connection_is_not_sqlite(): void
     {
         config([
