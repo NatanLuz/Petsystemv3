@@ -8,9 +8,9 @@ const form = {
   payment_method: 'Pix', status: 'completed',
 };
 
-test('atendimento agendado preserva pagamento informado pela recepção sem dados clínicos', () => {
+test('atendimento agendado abre pela recepção sem enviar pagamento ou dados clínicos', () => {
   assert.deepEqual(attendancePayload(form, null, 'receptionist'), {
-    appointment_id: 7, amount_charged: 140, payment_method: 'Pix',
+    appointment_id: 7,
   });
 });
 
@@ -41,4 +41,11 @@ test('atendimento avulso mantém cliente, pet e serviços', () => {
   assert.deepEqual(payload.service_ids, [2]);
   assert.equal(payload.evolution, 'Exame realizado');
   assert.equal(payload.amount_charged, 140);
+});
+
+test('recepção envia os dados de pagamento somente para atendimento concluído', () => {
+  assert.deepEqual(attendancePayload(form, { status: 'in_progress' }, 'receptionist'), {});
+  assert.deepEqual(attendancePayload(form, { status: 'completed' }, 'receptionist'), {
+    amount_charged: 140, payment_method: 'Pix',
+  });
 });

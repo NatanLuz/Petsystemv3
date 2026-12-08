@@ -5,14 +5,12 @@ import { can } from '../features/auth/permissions';
 import { appointmentStatuses } from '../features/appointments/AppointmentForm';
 import { listAppointments } from '../features/appointments/appointmentService';
 import { listAttendances } from '../features/attendances/attendanceService';
-import { listClients } from '../features/clients/clientService';
-import { listPets } from '../features/pets/petService';
+import api from '../services/api';
+
 import { getDashboardMetrics } from './dashboardService';
 import { formatCurrency, formatDate, formatWallDateTime } from '../shared/formatters.js';
 import { EmptyState, ErrorState, LoadingSkeleton } from '../components/feedback/Feedback';
 import {
-  countAppointmentsForClinicDate,
-  countRecords,
   getClinicDate,
   getClinicDateTime,
   getRevenueLastSevenDays,
@@ -176,20 +174,10 @@ function RevenueChart({ clinicDate }) {
   );
 }
 
-const loadClients = async () => {
-  const clients = await loadDashboardResource('clients', listClients);
-  return countRecords(clients);
-};
-
-const loadPets = async () => {
-  const pets = await loadDashboardResource('pets', listPets);
-  return countRecords(pets);
-};
-
-const loadAppointmentsToday = async (clinicDate) => {
-  const appointments = await loadDashboardResource('appointments', listAppointments);
-  return countAppointmentsForClinicDate(appointments, clinicDate);
-};
+const overview = () => loadDashboardResource('overview', async () => (await api.get('/dashboard/overview')).data);
+const loadClients = async () => (await overview()).clients;
+const loadPets = async () => (await overview()).pets;
+const loadAppointmentsToday = async () => (await overview()).appointments_today;
 
 const loadRevenue = async (clinicDate) => {
   const metrics = await loadDashboardResource('dashboard-finance', getDashboardMetrics);
@@ -215,7 +203,7 @@ export default function HomePage() {
 
   useEffect(() => {
     let active = true;
-    loadDashboardResource('appointments', listAppointments).then((appointments) => {
+    loadDashboardResource('appointments-' + clinicDate, () => listAppointments({ date: clinicDate })).then((appointments) => {
       if (active) setAgenda({ loading: false, error: false, appointments });
     }).catch(() => {
       if (active) setAgenda({ loading: false, error: true, appointments: [] });

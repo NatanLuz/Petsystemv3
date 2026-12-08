@@ -43,6 +43,11 @@ class StoreAttendanceRequest extends FormRequest
         return [function (Validator $validator): void {
             if ($validator->errors()->isNotEmpty()) return;
 
+            if ($this->user()?->role === User::ROLE_RECEPTIONIST && ($this->filled('amount_charged') || $this->filled('payment_method'))) {
+                $validator->errors()->add('payment_method', 'Registre o pagamento depois de concluir o atendimento.');
+                return;
+            }
+
             if ($this->filled('appointment_id')) {
                 $appointment = $this->route('appointment');
                 $appointment = $appointment ?? \App\Models\Appointment::find($this->input('appointment_id'));

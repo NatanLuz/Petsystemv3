@@ -39,6 +39,7 @@ function getInitialFormData(appointment, defaultClientId = "", defaultPetId = ""
   return {
     client_id: appointment?.pet?.client_id ?? defaultClientId,
     pet_id: appointment?.pet_id ?? defaultPetId,
+    veterinarian_id: appointment?.veterinarian_id ?? "",
     service_id: appointment?.service_id ?? "",
     scheduled_at: toOperationalInput(appointment?.scheduled_at),
     status: appointment?.status ?? "scheduled",
@@ -56,6 +57,7 @@ export default function AppointmentForm({
   disabled = false,
   optionsRevision = 0,
   fieldErrors = {},
+  veterinarians = [],
 }) {
   const [searchParams] = useSearchParams();
   const { user } = useAuth();
@@ -182,6 +184,7 @@ export default function AppointmentForm({
     onSubmit({
       pet_id: petId,
       service_id: serviceId,
+      veterinarian_id: Number(formData.veterinarian_id) || null,
       scheduled_at: scheduledAt,
       status: formData.status,
       notes: formData.notes.trim() || null,
@@ -307,6 +310,16 @@ export default function AppointmentForm({
             ))}
           </select>
           {errorFor("service_id") && <span className="client-field-error" role="alert">{errorFor("service_id")}</span>}
+        </label>
+        <label className="client-field">
+          <span>Veterinário</span>
+          <select name="veterinarian_id" value={formData.veterinarian_id} onChange={handleChange} disabled={busy}>
+            <option value="">Sem profissional definido</option>
+            {initialData?.veterinarian && !veterinarians.some((vet) => vet.id === initialData.veterinarian.id) &&
+              <option value={initialData.veterinarian.id}>{initialData.veterinarian.name}</option>}
+            {veterinarians.map((vet) => <option key={vet.id} value={vet.id}>{vet.name}</option>)}
+          </select>
+          {errorFor("veterinarian_id") && <span role="alert">{errorFor("veterinarian_id")}</span>}
         </label>
         <label className="client-field">
           <span>Data/Hora *</span>

@@ -35,7 +35,7 @@ class CreateDemoUser extends Command
             $target = realpath(database_path('petsystem_demo.sqlite'));
             $configured = realpath((string) config('database.connections.sqlite.database'));
 
-            if ($target === false || $configured === false || strcasecmp($target, $configured) !== 0) {
+            if ($target === false || $configured === false || $target !== $configured) {
                 $this->error('A conexão SQLite não aponta para o banco isolado de demonstração.');
 
                 return self::FAILURE;

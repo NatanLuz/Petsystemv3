@@ -8,7 +8,7 @@ Siga o [guia de instalação](../docs/setup.md) para configurar `.env.demo`, con
 
 - `composer install`: instala dependências do lockfile. Não use `composer update` na entrega sem necessidade comprovada.
 - `composer setup`: executa migrations e comandos de frontend; não use como preparação automática desta demonstração.
-- `composer test`: limpa cache antes dos testes; prefira `scripts\verificar.bat` na raiz, que verifica isolamento e usa SQLite em memória.
+- `composer test`: limpa cache antes dos testes; prefira `node scripts/verificar.mjs` na raiz, que verifica isolamento e usa SQLite em memória.
 - `php artisan --env=demo petsystem:create-user`: cria conta interativamente no SQLite demo; senha digitada pelo proprietário.
 
-Os testes de feature usam `RefreshDatabase` e modificam somente o banco de testes quando executados conforme o guia. Nunca aponte testes ao SQLite persistente. Consulte [o relatório de homologação](../docs/homologacao.md) e [o procedimento de backup](../docs/backup.md).
+Os testes de feature usam `RefreshDatabase` e modificam somente o banco de testes quando executados conforme o guia. Nunca aponte testes ao SQLite persistente. Consulte [o relatório de homologação](../docs/homologacao.md).

@@ -9,6 +9,7 @@ import PetDetailPage from '../features/pets/PetDetailPage';
 import ServicesPage from '../features/services/ServicesPage';
 import AppointmentsPage from '../features/appointments/AppointmentsPage';
 import AttendancesPage from '../features/attendances/AttendancesPage';
+import TeamPage from '../features/team/TeamPage';
 import MainLayout from '../layouts/MainLayout';
 import HomePage from '../pages/HomePage';
 import HealthPage from '../pages/HealthPage';
@@ -20,6 +21,7 @@ export default function AppRoutes() {
     const path = location.pathname;
     const title = path === '/login' ? 'Entrar'
       : path === '/' ? 'Dashboard'
+        : path === '/users' ? 'Equipe'
         : path === '/health' ? 'Status da API'
           : path === '/clients' ? 'Clientes'
             : /^\/clients\/[^/]+$/.test(path) ? 'Ficha do cliente'
@@ -42,6 +44,7 @@ export default function AppRoutes() {
         <Route path="/clients/:id" element={<ClientDetailPage />} />
         <Route path="/pets" element={<PetsPage />} />
         <Route path="/pets/:id" element={<PetDetailPage />} />
+        <Route path="/users" element={<TeamPage />} />
         <Route path="/services" element={<ServicesPage />} />
         <Route path="/appointments" element={<AppointmentsPage />} />
         <Route path="/attendances" element={<AttendancesPage />} />

@@ -54,6 +54,7 @@ export default function Sidebar() {
             </span>
           ),
         )}
+        {user?.role === 'admin' && <NavLink to="/users" className="sidebar-link" onClick={() => setMobileOpen(false)}>Equipe</NavLink>}
       </nav>
 
       <div className="sidebar-footer">
