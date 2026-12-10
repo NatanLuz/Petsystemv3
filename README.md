@@ -1,10 +1,12 @@
 # PetSystem V3
 
-A web application for a pet shop and veterinary clinic, built as a real freelance project: client and pet records, services, appointments and visits, with separate access for administration, reception and veterinarians.
+A web application built for a real pet shop and veterinary clinic freelance project. It connects scheduling, the visit, and payment recording to the same pet record, so the team can follow what happened without reconstructing the visit from separate records.
 
-[Português (Brasil)](README.pt-BR.md)
+Reception can manage bookings and record payments. Veterinarians can document visits without accessing financial information, and the API keeps clinical notes out of reception responses. Appointments and visits retain the recorded service price and duration when the service catalog changes.
 
-## Table of contents about the project
+[See the screens](#screenshots) · [Run the local demo](#getting-started) · [Review permissions](#roles-and-permissions)
+
+## Table of contents
 
 - [Overview](#overview)
 - [Technology stack](#technology-stack)
@@ -20,7 +22,7 @@ A web application for a pet shop and veterinary clinic, built as a real freelanc
 - [Roadmap](#roadmap)
 - [Author](#author)
 
-## Overview geral about the project
+## Overview
 
 PetSystem V3 is the successor to PetSystem V2. It was rebuilt as a Laravel REST API and a separate React application, with session-based authentication, authorization enforced on the backend, and a SQLite demo environment.
 This repository documents the implemented scope together with its validation evidence. Final acceptance is still in progress.
@@ -45,7 +47,7 @@ React 18 + Vite  ──(Axios, session cookie + CSRF)──>  Laravel 12 REST AP
 backend/    Laravel API: controllers, form requests, models, migrations, seeders, tests
 frontend/   React client: features, shared components, pages, routes, services
 scripts/    Windows helpers: start, stop, verify, create a user
-docs/       Setup, backup, security and validation guides (Portuguese)
+docs/       Setup and validation guides (Portuguese)
 ```
 
 ## Features
@@ -90,7 +92,7 @@ The basic pet record, allergies, and operational alerts are shared by all three 
 
 ## Screenshots
 
-Real screenshots of the interface, provided by the owner and reviewed before publication. The examples show generic names; no personal contact details, credentials, or sensitive clinical data were identified. The images are unedited. See the [screenshot index](docs/img/README.md) for what each screen shows and the limits of this evidence.
+Real screenshots of the interface, provided by the owner and reviewed before publication. The examples show generic names; no personal contact details, credentials, or sensitive clinical data were identified. The images are unedited.
 
 ### Dashboard
 
@@ -146,7 +148,7 @@ npm.cmd ci
 
 On a fresh installation, copy [backend/.env.demo.example](backend/.env.demo.example) to `backend/.env.demo`. Set `DB_DATABASE` to the absolute path of `backend/database/petsystem_demo.sqlite` **in your copy**, and generate an application key only if `APP_KEY` is empty. Keep `APP_ENV=demo`, `DB_CONNECTION=sqlite`, and an empty `DB_URL`. The `.env.demo` file is private and is not tracked by Git.
 
-Follow the [setup guide](docs/setup.md) to prepare a new database or to check an existing one. Preserve existing databases and keys, and take a [backup](docs/backup.md) before updating a demo that holds important data. Do not run `composer setup`, `migrate:fresh`, or seeders against an existing persistent database.
+Follow the [setup guide](docs/setup.md) to prepare a new database or to check an existing one. Preserve existing databases and keys, and take a backup before updating a demo that holds important data. Do not run `composer setup`, `migrate:fresh`, or seeders against an existing persistent database.
 
 ### Run with two CMD terminals
 
@@ -191,17 +193,14 @@ node.exe --test
 npm.cmd run build
 ```
 
-`npm.cmd run verify` also runs the frontend tests followed by the build. Build output goes to `frontend/dist`, which Git ignores. Results and the limits of validation are in the [validation report](docs/homologacao.md), and the [manual checklist](docs/checklist-manual.md) covers functional acceptance per role.
+`npm.cmd run verify` also runs the frontend tests followed by the build. Build output goes to `frontend/dist`, which Git ignores. Results, role coverage, and the limits of validation are in the [validation report](docs/homologacao.md).
 
 ## Documentation
 
 The guides below are written in Portuguese.
 
 - [Installation, demo environment, and startup troubleshooting](docs/setup.md)
-- [SQLite backup and restore](docs/backup.md)
-- [Manual acceptance checklist](docs/checklist-manual.md)
 - [Validation results and open items](docs/homologacao.md)
-- [Dependency audit and security notes](docs/seguranca-dependencias.md)
 
 The versioned scripts cover starting the servers, stopping the identified servers, interactive user creation, a read-only inspection of the demo, and project verification. Never publish `.env` files, SQLite files, logs, backups, passwords, or real client data.
 
@@ -210,7 +209,7 @@ The versioned scripts cover starting the servers, stopping the identified server
 - The local demo is not a validated production deployment. Hosting, HTTPS, secure cookies, disabled debug mode, infrastructure, and real backup restoration each need their own validation.
 - Client-side pagination has not been validated for large data volumes or high concurrency.
 - The schedule checks conflicts per pet. Scheduling per professional, notifications, and employee management through the interface are left for a future version.
-- The audit recorded on 2026-11-08 keeps one moderate React Router advisory open, described in the security document. Do not assume the build resolves it.
+- The audit recorded on 2026-11-08 keeps one moderate React Router advisory open. Do not assume the build resolves it.
 - Screenshots demonstrate the interface; they do not replace the API authorization tests or full functional acceptance.
 
 The `v1.0.0` release is subject to final validation and owner acceptance. This repository does not claim deployment or production readiness.
